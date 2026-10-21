@@ -1,0 +1,33 @@
+{
+  "name": "sonido-vivo-frontend",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Sonido Vivo - Tienda de Instrumentos y Equipos Musicales (DSY1104 EP2 - Front-End React)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.5.0",
+    "@testing-library/react": "^16.0.1",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.2",
+    "@vitest/coverage-v8": "^2.1.3",
+    "jsdom": "^25.0.1",
+    "vite": "^5.4.9",
+    "vitest": "^2.1.3"
+  }
+}

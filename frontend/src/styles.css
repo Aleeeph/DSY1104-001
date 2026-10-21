@@ -1,0 +1,48 @@
+:root {
+  --sv-dark: #16161d;
+  --sv-accent: #f5a524;
+  --sv-bg: #f6f5f2;
+}
+body { background: var(--sv-bg); color: #22222b; }
+.sv-header { background: var(--sv-dark); }
+.sv-brand { font-weight: 700; letter-spacing: .3px; }
+.sv-accent { color: var(--sv-accent); }
+.navbar .nav-link.active { color: var(--sv-accent) !important; font-weight: 600; }
+.sv-footer { background: var(--sv-dark); color: #b9b9c4; }
+.sv-card { border: 0; border-radius: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.sv-card-img {
+  display: flex; align-items: center; justify-content: center; font-size: 3rem; height: 120px;
+  background: linear-gradient(135deg, #2a2a36, #3b3b4d); border-radius: 14px 14px 0 0;
+}
+.sv-detail-img {
+  display: flex; align-items: center; justify-content: center; font-size: 7rem; min-height: 260px;
+  background: linear-gradient(135deg, #2a2a36, #3b3b4d); border-radius: 14px;
+}
+.sv-bar { background: var(--sv-accent); }
+.sv-map iframe { border: 0; border-radius: 14px; }
+.btn-dark { background: var(--sv-dark); border-color: var(--sv-dark); }
+.btn-warning { background: var(--sv-accent); border-color: var(--sv-accent); }
+fieldset { min-width: 0; }
+fieldset legend { float: none; width: auto; }
+
+/* Línea de tiempo del pedido */
+.sv-timeline { position: relative; }
+.sv-step { display: flex; gap: .75rem; align-items: flex-start; padding-bottom: 1.25rem; position: relative; }
+.sv-step:last-child { padding-bottom: 0; }
+.sv-step:not(:last-child)::before {
+  content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: #d5d5dd;
+}
+.sv-dot {
+  flex: 0 0 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #e4e4ea; color: #666; font-weight: 700;
+}
+.sv-step.hecho .sv-dot, .sv-step.actual .sv-dot { background: var(--sv-accent); color: #1a1a1a; }
+.sv-step.hecho:not(:last-child)::before { background: var(--sv-accent); }
+.sv-step.pendiente { opacity: .65; }
+
+/* Responsividad: móvil >= 360 px, tablet >= 768 px, escritorio >= 1280 px */
+@media (max-width: 575.98px) {
+  main.container { padding-left: 1rem; padding-right: 1rem; }
+  .display-6 { font-size: 1.8rem; }
+  .sv-detail-img { font-size: 4.5rem; min-height: 180px; }
+}
