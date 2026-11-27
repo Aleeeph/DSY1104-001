@@ -44,7 +44,7 @@ export default function Header() {
       <nav className="navbar navbar-expand-lg navbar-dark" aria-label="Navegación principal">
         <div className="container">
           <Link className="navbar-brand sv-brand" to={usuario ? '/' : '/login'} onClick={cerrar}>
-            <span aria-hidden="true">🎸</span> Sonido <span className="sv-accent">Vivo</span>
+            Sonido <span className="sv-accent">Vivo</span>
           </Link>
           <button
             className="navbar-toggler"
@@ -71,9 +71,9 @@ export default function Header() {
                 <>
                   {usuario.rol === 'Cliente' && (
                     <Link to="/carrito" className="btn btn-outline-light btn-sm position-relative" onClick={cerrar}>
-                      🛒 Carrito
+                      Carrito
                       {cantidad > 0 && (
-                        <span className="badge rounded-pill bg-warning text-dark ms-2" aria-label={`${cantidad} productos en el carrito`}>
+                        <span className="badge rounded-pill bg-light text-dark ms-2" aria-label={`${cantidad} productos en el carrito`}>
                           {cantidad}
                         </span>
                       )}
@@ -82,7 +82,7 @@ export default function Header() {
                   <span className="text-light small" data-testid="usuario-activo">
                     {usuario.nombre} · <span className="badge text-bg-secondary">{usuario.rol}</span>
                   </span>
-                  <button type="button" className="btn btn-warning btn-sm" onClick={salir}>
+                  <button type="button" className="btn btn-outline-light btn-sm" onClick={salir}>
                     Cerrar sesión
                   </button>
                 </>
@@ -91,7 +91,7 @@ export default function Header() {
                   <Link to="/login" className="btn btn-outline-light btn-sm" onClick={cerrar}>
                     Ingresar
                   </Link>
-                  <Link to="/registro" className="btn btn-warning btn-sm" onClick={cerrar}>
+                  <Link to="/registro" className="btn btn-light btn-sm" onClick={cerrar}>
                     Crear cuenta
                   </Link>
                 </>

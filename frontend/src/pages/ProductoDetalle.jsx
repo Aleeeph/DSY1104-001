@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { obtenerProducto } from '../services/productService.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import StockBadge from '../components/StockBadge.jsx';
 import { formatCLP } from '../utils/format.js';
-import { iconoCategoria } from '../utils/categorias.js';
 
 export default function ProductoDetalle() {
   const { codigo } = useParams();
@@ -13,13 +14,16 @@ export default function ProductoDetalle() {
   const { agregar, items } = useCart();
   const [cantidad, setCantidad] = useState(1);
   const [aviso, setAviso] = useState('');
-  const producto = obtenerProducto(codigo);
+  const { datos: producto, cargando, error, recargar } = useCarga(() => obtenerProducto(codigo), [codigo]);
 
+  if (cargando && !producto) return <EstadoCarga cargando />;
   if (!producto) {
-    return (
+    return error.includes('no existe') ? (
       <div className="alert alert-warning">
         El producto <strong>{codigo}</strong> no existe. <Link to="/catalogo">Volver al catálogo</Link>
       </div>
+    ) : (
+      <EstadoCarga error={error} onReintentar={recargar} />
     );
   }
 
@@ -54,7 +58,7 @@ export default function ProductoDetalle() {
       </nav>
       <div className="row g-4">
         <div className="col-12 col-md-5">
-          <div className="sv-detail-img" aria-hidden="true">{iconoCategoria(producto.categoria)}</div>
+          <div className="sv-detail-img" aria-hidden="true">{producto.categoria}</div>
         </div>
         <div className="col-12 col-md-7">
           <div className="text-muted small">{producto.marca} · Código {producto.codigo}</div>

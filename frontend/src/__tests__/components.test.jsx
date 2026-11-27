@@ -86,7 +86,18 @@ describe('Rutas protegidas', () => {
       sesion: 'cliente',
       rutas: [{ path: '/catalogo', element: <div>Pantalla de catálogo</div> }],
     });
-    expect(screen.getByText('Pantalla de catálogo')).toBeInTheDocument();
+    expect(await screen.findByText('Pantalla de catálogo')).toBeInTheDocument();
+  });
+
+  it('un vendedor es redirigido a pedidos cuando intenta abrir reportes', async () => {
+    const ProtectedRoute = (await import('../components/ProtectedRoute.jsx')).default;
+    renderConApp(<ProtectedRoute roles={['Administrador']} />, {
+      ruta: '/admin/reportes',
+      path: '/admin/reportes',
+      sesion: 'vendedor',
+      rutas: [{ path: '/gestion/pedidos', element: <div>Pantalla de pedidos</div> }],
+    });
+    expect(await screen.findByText('Pantalla de pedidos')).toBeInTheDocument();
   });
 });
 
@@ -108,6 +119,7 @@ describe('Formulario de inicio de sesión', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Equivocada1');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeInTheDocument();
+    expect(localStorage.getItem('sv_token')).toBeNull();
   });
 
   it('un cliente con credenciales correctas entra al catálogo', async () => {
@@ -117,6 +129,7 @@ describe('Formulario de inicio de sesión', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'Cliente123');
     await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
     expect(await screen.findByText('Pantalla de catálogo')).toBeInTheDocument();
+    expect(localStorage.getItem('sv_token')).not.toBeNull();
   });
 });
 
@@ -124,7 +137,7 @@ describe('Catálogo', () => {
   it('filtra los productos al escribir en el buscador', async () => {
     const Catalogo = (await import('../pages/Catalogo.jsx')).default;
     renderConApp(<Catalogo />, { ruta: '/catalogo', path: '/catalogo', sesion: 'cliente' });
-    expect(screen.getByTestId('resultados')).toHaveTextContent('51 producto(s)');
+    expect(await screen.findByText('51 producto(s) encontrado(s)')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Buscar'), 'shure');
     expect(screen.getByTestId('resultados')).toHaveTextContent('2 producto(s)');
     expect(screen.getByTestId('producto-MI001')).toBeInTheDocument();
@@ -133,7 +146,7 @@ describe('Catálogo', () => {
   it('agrega un producto al carrito y guarda el carrito del cliente', async () => {
     const Catalogo = (await import('../pages/Catalogo.jsx')).default;
     renderConApp(<Catalogo />, { ruta: '/catalogo', path: '/catalogo', sesion: 'cliente' });
-    const tarjeta = screen.getByTestId('producto-GA001');
+    const tarjeta = await screen.findByTestId('producto-GA001');
     await userEvent.click(within(tarjeta).getByRole('button', { name: 'Agregar al carrito' }));
     expect(await screen.findByText(/se agregó al carrito/)).toBeInTheDocument();
     const guardado = JSON.parse(localStorage.getItem('sv_carrito_3'));

@@ -1,6 +1,8 @@
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { obtenerPedido } from '../services/orderService.js';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import EstadoPedido, { EstadoBadge } from '../components/EstadoPedido.jsx';
 import { formatCLP, formatFecha } from '../utils/format.js';
 
@@ -8,15 +10,18 @@ export default function PedidoDetalle() {
   const { id } = useParams();
   const { usuario } = useAuth();
   const location = useLocation();
-  const pedido = obtenerPedido(id);
+  const { datos: pedido, cargando, error, recargar } = useCarga(() => obtenerPedido(id), [id]);
   const esPersonal = usuario.rol !== 'Cliente';
 
-  // Un cliente nunca puede ver pedidos de otros clientes.
-  if (!pedido || (!esPersonal && pedido.usuarioId !== usuario.id)) {
-    return (
+  if (cargando && !pedido) return <EstadoCarga cargando />;
+  if (!pedido) {
+    // 403: el pedido pertenece a otro cliente. 404: no existe.
+    return error ? (
       <div className="alert alert-warning">
-        No encontramos el pedido <strong>{id}</strong>. <Link to={esPersonal ? '/gestion/pedidos' : '/mis-pedidos'}>Volver a los pedidos</Link>
+        {error} <Link to={esPersonal ? '/gestion/pedidos' : '/mis-pedidos'}>Volver a los pedidos</Link>
       </div>
+    ) : (
+      <EstadoCarga error={error} onReintentar={recargar} />
     );
   }
 
@@ -24,12 +29,12 @@ export default function PedidoDetalle() {
     <>
       {location.state?.nuevo && (
         <div className="alert alert-success" role="status">
-          ¡Pedido confirmado! Guarda tu número de pedido <strong>{pedido.id}</strong>. Revisaremos tu pago y te avisaremos cuando esté en camino.
+          Pedido confirmado. Número de pedido: <strong>{pedido.id}</strong>. Se revisará el pago y se informará cuando el pedido esté en camino.
         </div>
       )}
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <h1 className="h3 mb-0">Pedido {pedido.id} <EstadoBadge estado={pedido.estado} /></h1>
-        <Link to={esPersonal ? '/gestion/pedidos' : '/mis-pedidos'} className="btn btn-outline-dark btn-sm">← Volver</Link>
+        <Link to={esPersonal ? '/gestion/pedidos' : '/mis-pedidos'} className="btn btn-outline-dark btn-sm">Volver</Link>
       </div>
       <div className="row g-4">
         <div className="col-12 col-lg-7">

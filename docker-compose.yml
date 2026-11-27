@@ -1,0 +1,22 @@
+# Base de datos MySQL para ejecución local. Credenciales de demostración, sin uso productivo.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: sonidovivo-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root_local
+      MYSQL_DATABASE: sonidovivo
+      MYSQL_USER: sonidovivo
+      MYSQL_PASSWORD: sonidovivo
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql_data:

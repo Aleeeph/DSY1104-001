@@ -1,38 +1,69 @@
-# Sonido Vivo · Proyecto Semestral DSY1104 (Forma B)
+# Sonido Vivo
 
-Front-End React de la tienda de instrumentos y equipos musicales **Sonido Vivo** (Viña del Mar).
-Corresponde a la **Parcial 2 (EP2)**: React + Vite, componentes reutilizables, props/state, React Router,
-Bootstrap responsivo, datos y CRUD simulados (localStorage) y pruebas con Vitest + React Testing Library.
+Proyecto Semestral DSY1104 Desarrollo Full Stack II, Forma B (Tienda Sonido Vivo).
+Versión de la Evaluación Parcial 3 (EP3): frontend React integrado con un backend Spring Boot, base de datos MySQL,
+API REST documentada en Swagger, autenticación JWT y control de acceso por roles.
+
+## Estructura
 
 ```
-proyecto-semestral/
-├── frontend/        Aplicación React + Vite (esta entrega)
-├── documentacion/   Contexto, requerimientos, decisiones y checklist EP2
-└── README.md
+.
+├── backend/          API REST Spring Boot (Maven)
+├── frontend/         Aplicación React + Vite
+├── database/         Preparación de MySQL
+├── documentacion/    ERS, integración, manual de usuario, pruebas y checklist
+└── docker-compose.yml
 ```
-(`backend/` y `database/` se incorporarán en la Parcial 3.)
+
+## Requisitos
+
+- JDK 17 o superior
+- Maven 3.9 o superior
+- Node.js 18 o superior
+- MySQL 8 o Docker
 
 ## Ejecución
 
-Requisitos: Node.js 18 o superior.
+1. Base de datos
 
-```bash
-cd frontend
-npm install
-npm run dev        # abre http://localhost:5173
+```
+docker compose up -d
 ```
 
-Otros comandos:
+Sin Docker, ejecutar `database/crear-base.sql` en un MySQL local.
 
-| Comando | Qué hace |
-| --- | --- |
-| `npm test` | Ejecuta todas las pruebas (Vitest + React Testing Library) |
-| `npm run coverage` | Pruebas + informe de cobertura (consola y `coverage/index.html`) |
-| `npm run build` | Genera la carpeta `dist/` |
-| `npm run preview` | Sirve `dist/` en local para revisar la versión compilada |
+2. Backend (puerto 8080)
 
-> Nota: los navegadores bloquean los scripts de tipo módulo al abrir `index.html` con doble clic (`file://`).
-> Por eso la aplicación se ejecuta con `npm run dev` o `npm run preview`. No se entrega `node_modules`.
+```
+cd backend
+mvn spring-boot:run
+```
+
+3. Frontend (puerto 5173)
+
+```
+cd frontend
+npm install
+npm run dev
+```
+
+Aplicación: http://localhost:5173
+Swagger UI: http://localhost:8080/swagger-ui.html
+
+## Variables de entorno del backend
+
+| Variable | Valor por defecto | Uso |
+| --- | --- | --- |
+| DB_URL | jdbc:mysql://localhost:3306/sonidovivo | Conexión a la base de datos |
+| DB_USER | sonidovivo | Usuario de la base de datos |
+| DB_PASSWORD | sonidovivo | Contraseña de la base de datos |
+| JWT_SECRET | clave de desarrollo | Clave de firma del token, mínimo 32 caracteres |
+| JWT_EXPIRACION_MINUTOS | 60 | Vigencia del token |
+| CORS_ORIGENES | http://localhost:5173 | Orígenes permitidos del frontend |
+| SEED_HABILITADO | true | Carga de datos iniciales |
+
+Variable del frontend: `VITE_API_URL` (por defecto `http://localhost:8080`). Ver `frontend/.env.example`.
+Los valores por defecto son solo para desarrollo local.
 
 ## Cuentas de demostración
 
@@ -42,30 +73,54 @@ Otros comandos:
 | Vendedor | vendedor@sonidovivo.cl | Vendedor123 |
 | Cliente | cliente@sonidovivo.cl | Cliente123 |
 
-Los datos (productos, usuarios, pedidos, carrito, sesión) se guardan en `localStorage`.
-Para volver al estado inicial: DevTools → Application → Local Storage → borrar las claves `sv_*`.
+## Autenticación en Swagger
 
-## Funcionalidades por rol
+1. Ejecutar `POST /api/auth/login` con una cuenta de demostración.
+2. Copiar el valor de `token` de la respuesta.
+3. Presionar Authorize e ingresar el token.
 
-- **Público:** solo `/login` y `/registro` (el registro crea siempre un Cliente). Todo lo demás exige sesión.
-- **Cliente:** catálogo con filtros, detalle de producto, carrito, confirmación de pedido (despacho o retiro, pago por transferencia o en tienda), historial y seguimiento de sus pedidos (En preparación → Despachado → Entregado), ubicación de la tienda.
-- **Vendedor:** gestión de pedidos (avanzar estado, registrar N° de seguimiento) e inventario (actualizar stock).
-- **Administrador:** todo lo anterior + CRUD de productos, usuarios (crear, editar, desactivar, asignar rol) y reporte de ventas por período con alertas de stock.
+## Permisos por rol
 
-## Estructura de `frontend/src`
+| Recurso | Administrador | Vendedor | Cliente |
+| --- | --- | --- | --- |
+| Catálogo y categorías (consulta) | Sí | Sí | Sí |
+| Crear, editar y eliminar productos | Sí | No | No |
+| Actualizar stock | Sí | Sí | No |
+| Crear pedidos | No | No | Sí |
+| Ver pedidos propios | No | No | Sí |
+| Ver todos los pedidos y cambiar su estado | Sí | Sí | No |
+| Usuarios | Sí | No | No |
+| Reportes de ventas | Sí | No | No |
+
+Los permisos se aplican en el backend y se replican en las rutas, vistas y acciones del frontend.
+
+## Pruebas
 
 ```
-components/   Layout, Header, Footer, ProtectedRoute, FormField, ProductCard, StockBadge, EstadoPedido, ProductoForm, UsuarioForm
-pages/        Login, Registro, Catalogo, ProductoDetalle, Carrito, Checkout, MisPedidos, PedidoDetalle,
-              GestionPedidos, Inventario, Usuarios, Reportes, Ubicacion, NoEncontrado
-context/      AuthContext (sesión y roles), CartContext (carrito por usuario)
-services/     productService, userService, authService, orderService (fuente de datos simulada)
-utils/        validators, cart (lógica pura), format, storage, categorias, regiones
-data/         productos.seed.js (51 productos del Excel entregado + 10 categorías)
-__tests__/    pruebas unitarias y de interacción
+cd backend && mvn test
+cd frontend && npm test
+cd frontend && npm run coverage
 ```
 
-La capa `services/` concentra todo el acceso a datos: en la Parcial 3 se reemplazará por llamadas a la API REST
-sin cambiar las páginas.
+El backend se prueba con JUnit y MockMvc sobre H2 en memoria. El frontend con Vitest y React Testing Library
+sobre una API simulada. El registro de ejecución está en `documentacion/pruebas-de-integracion.md`.
 
-Más detalle en `documentacion/`.
+## Documentación
+
+| Archivo | Contenido |
+| --- | --- |
+| documentacion/ERS-actualizada.md | Requerimientos, roles, rutas y decisiones de la versión EP3 |
+| documentacion/integracion-frontend-backend.md | Arquitectura, flujo REST, sesión, configuración y ejecución |
+| documentacion/manual-de-usuario.md | Manual de usuario con capturas |
+| documentacion/pruebas-de-integracion.md | Casos de prueba y registro de ejecución |
+| documentacion/checklist-EP3.md | Lista de verificación de la entrega |
+| documentacion/ERS-inicial.md, checklist-EP2.md | Documentos de la EP2 |
+
+## Versión evaluada
+
+La entrega se identifica con el tag `ep3-entrega`:
+
+```
+git tag ep3-entrega
+git push origin ep3-entrega
+```

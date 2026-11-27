@@ -1,43 +1,66 @@
-import { leer, guardar, borrar, hashSimulado } from '../utils/storage.js';
+import { api } from './apiClient.js';
+import { leer, guardar, borrar } from '../utils/storage.js';
 import { validarLogin, validarRegistro } from '../utils/validators.js';
-import { listarUsuarios, sinClave, crearUsuario } from './userService.js';
+import { lanzarSiHayErrores } from '../utils/errores.js';
 
-const CLAVE_SESION = 'sv_sesion';
+export { CLAVE_TOKEN } from './apiClient.js';
+export const CLAVE_USUARIO = 'sv_usuario';
 
-export function iniciarSesion({ email, password }) {
-  const errores = validarLogin({ email, password });
-  if (Object.keys(errores).length) throw Object.assign(new Error('Revisa los datos ingresados.'), { errores });
-  const usuario = listarUsuarios().find((u) => u.email === email.trim().toLowerCase());
-  if (!usuario || usuario.passHash !== hashSimulado(password)) {
-    throw new Error('Correo o contraseña incorrectos.');
+/** Lee el contenido (payload) de un JWT sin verificar la firma; la firma la verifica el backend. */
+export function decodificarToken(token) {
+  try {
+    const cuerpo = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(cuerpo));
+  } catch {
+    return null;
   }
-  if (!usuario.activo) throw new Error('Tu cuenta está desactivada. Contacta al administrador.');
-  guardar(CLAVE_SESION, usuario.id);
-  return sinClave(usuario);
 }
 
-/** El registro público siempre crea usuarios con rol Cliente. */
-export function registrarCliente(datos) {
-  const errores = validarRegistro(datos);
-  if (Object.keys(errores).length) throw Object.assign(new Error('Revisa los datos ingresados.'), { errores });
-  const nuevo = crearUsuario({
-    nombre: datos.nombre,
-    email: datos.email,
-    telefono: datos.telefono,
-    password: datos.password,
-    rol: 'Cliente',
+export function tokenVigente(token) {
+  const exp = decodificarToken(token)?.exp;
+  return typeof exp === 'number' && exp * 1000 > Date.now();
+}
+
+/** Devuelve la sesión guardada { token, usuario } o null si no existe o el token venció. */
+export function leerSesion() {
+  const token = leer('sv_token', null);
+  const usuario = leer(CLAVE_USUARIO, null);
+  if (token && usuario && tokenVigente(token)) return { token, usuario };
+  if (token || usuario) borrarSesion();
+  return null;
+}
+
+export function guardarSesion({ token, usuario }) {
+  guardar('sv_token', token);
+  guardar(CLAVE_USUARIO, usuario);
+}
+
+export function borrarSesion() {
+  borrar('sv_token');
+  borrar(CLAVE_USUARIO);
+}
+
+export async function iniciarSesion({ email, password }) {
+  lanzarSiHayErrores(validarLogin({ email, password }), 'Revisa los datos ingresados.');
+  const r = await api('/api/auth/login', {
+    metodo: 'POST',
+    cuerpo: { email: email.trim(), password },
+    conAuth: false,
   });
-  guardar(CLAVE_SESION, nuevo.id);
-  return nuevo;
+  return { token: r.token, usuario: r.usuario };
 }
 
-export function obtenerSesion() {
-  const id = leer(CLAVE_SESION, null);
-  if (id === null) return null;
-  const usuario = listarUsuarios().find((u) => u.id === id);
-  return usuario && usuario.activo ? sinClave(usuario) : null;
+/** El registro público siempre crea usuarios con rol Cliente (lo define el backend). */
+export async function registrarCliente(datos) {
+  lanzarSiHayErrores(validarRegistro(datos), 'Revisa los datos ingresados.');
+  const r = await api('/api/auth/registro', {
+    metodo: 'POST',
+    cuerpo: { nombre: datos.nombre.trim(), email: datos.email.trim(), telefono: datos.telefono.trim(), password: datos.password },
+    conAuth: false,
+  });
+  return { token: r.token, usuario: r.usuario };
 }
 
-export function cerrarSesion() {
-  borrar(CLAVE_SESION);
+export function obtenerPerfil() {
+  return api('/api/auth/me');
 }

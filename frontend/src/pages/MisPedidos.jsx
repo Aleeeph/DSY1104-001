@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { listarPedidosDeUsuario } from '../services/orderService.js';
+import { listarMisPedidos } from '../services/orderService.js';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import { EstadoBadge } from '../components/EstadoPedido.jsx';
 import { formatCLP, formatFecha } from '../utils/format.js';
 
 export default function MisPedidos() {
-  const { usuario } = useAuth();
-  const pedidos = listarPedidosDeUsuario(usuario.id);
+  const { datos: pedidos, cargando, error, recargar } = useCarga(listarMisPedidos, []);
+
+  if (!pedidos) return <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} />;
 
   return (
     <>

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import FormField from './FormField.jsx';
 import { validarProducto } from '../utils/validators.js';
-import { listarCategorias } from '../services/productService.js';
 
 const VACIO = { codigo: '', categoria: '', nombre: '', marca: '', modelo: '', stock: '', precio: '', descripcion: '' };
 
 /** Formulario de alta y edición de productos (solo Administrador). */
-export default function ProductoForm({ producto, onGuardar, onCancelar }) {
+export default function ProductoForm({ producto, categorias = [], onGuardar, onCancelar }) {
   const esNuevo = !producto;
   const [datos, setDatos] = useState(producto ? { ...producto } : VACIO);
   const [errores, setErrores] = useState({});
@@ -14,16 +13,16 @@ export default function ProductoForm({ producto, onGuardar, onCancelar }) {
 
   const cambiar = (e) => setDatos({ ...datos, [e.target.name]: e.target.value });
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     setErrorGeneral('');
     const errs = validarProducto(datos, { esNuevo });
     setErrores(errs);
     if (Object.keys(errs).length) return;
     try {
-      onGuardar(datos);
+      await onGuardar(datos);
     } catch (err) {
-      if (err.errores) setErrores(err.errores);
+      if (err.errores && Object.keys(err.errores).length) setErrores(err.errores);
       else setErrorGeneral(err.message);
     }
   };
@@ -36,8 +35,8 @@ export default function ProductoForm({ producto, onGuardar, onCancelar }) {
         <FormField className="col-md-3" label="Código" name="codigo" value={datos.codigo} onChange={cambiar} error={errores.codigo} disabled={!esNuevo} placeholder="GA006" />
         <FormField className="col-md-5" label="Nombre" name="nombre" value={datos.nombre} onChange={cambiar} error={errores.nombre} />
         <FormField className="col-md-4" label="Categoría" name="categoria" as="select" value={datos.categoria} onChange={cambiar} error={errores.categoria}>
-          <option value="">Selecciona…</option>
-          {listarCategorias().map((c) => <option key={c} value={c}>{c}</option>)}
+          <option value="">Selecciona una categoría</option>
+          {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
         </FormField>
         <FormField className="col-md-4" label="Marca" name="marca" value={datos.marca} onChange={cambiar} error={errores.marca} />
         <FormField className="col-md-4" label="Modelo" name="modelo" value={datos.modelo} onChange={cambiar} error={errores.modelo} />

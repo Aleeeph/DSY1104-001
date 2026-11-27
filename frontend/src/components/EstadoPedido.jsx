@@ -17,7 +17,7 @@ export default function EstadoPedido({ pedido }) {
         const clase = i < actual ? 'hecho' : i === actual ? 'actual' : 'pendiente';
         return (
           <li key={estado} className={`sv-step ${clase}`} aria-current={i === actual ? 'step' : undefined}>
-            <span className="sv-dot" aria-hidden="true">{i <= actual ? '✓' : i + 1}</span>
+            <span className="sv-dot" aria-hidden="true">{i + 1}</span>
             <div>
               <div className="fw-semibold">{estado}</div>
               <div className="small text-muted">{registro ? formatFecha(registro.fecha) : 'Pendiente'}</div>

@@ -1,4 +1,4 @@
-// Capa de persistencia simulada con localStorage. En la Parcial 3 será reemplazada por llamadas a la API REST.
+// Acceso seguro a localStorage. Se usa para la sesión (token y usuario) y para el carrito de cada usuario.
 
 export function leer(clave, porDefecto) {
   try {
@@ -23,17 +23,4 @@ export function borrar(clave) {
   } catch {
     // ignorado
   }
-}
-
-/** Hash simulado de contraseñas (NO es seguro; en Parcial 3 el backend usará BCrypt). */
-export function hashSimulado(texto) {
-  let h1 = 5381;
-  let h2 = 52711;
-  const s = String(texto);
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    h1 = (h1 * 33) ^ c;
-    h2 = (h2 * 31) ^ c;
-  }
-  return 'h' + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
 }

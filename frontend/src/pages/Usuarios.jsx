@@ -2,35 +2,39 @@ import { useState } from 'react';
 import { listarUsuarios, crearUsuario, actualizarUsuario, cambiarEstadoUsuario } from '../services/userService.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import UsuarioForm from '../components/UsuarioForm.jsx';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 
 export default function Usuarios() {
   const { usuario: actual } = useAuth();
-  const [usuarios, setUsuarios] = useState(() => listarUsuarios());
+  const { datos: usuarios, cargando, error: errorCarga, recargar } = useCarga(listarUsuarios, []);
   const [formulario, setFormulario] = useState(null);
   const [aviso, setAviso] = useState('');
   const [error, setError] = useState('');
 
-  const recargar = (mensaje = '') => {
-    setUsuarios(listarUsuarios());
+  if (!usuarios) return <EstadoCarga cargando={cargando} error={errorCarga} onReintentar={recargar} />;
+
+  const refrescar = (mensaje = '') => {
     setAviso(mensaje);
     setError('');
+    recargar();
   };
 
-  const guardar = (datos) => {
+  const guardar = async (datos) => {
     if (formulario.usuario) {
-      actualizarUsuario(formulario.usuario.id, datos);
-      recargar('Usuario actualizado.');
+      await actualizarUsuario(formulario.usuario.id, datos);
+      refrescar('Usuario actualizado.');
     } else {
-      crearUsuario(datos);
-      recargar('Usuario creado.');
+      await crearUsuario(datos);
+      refrescar('Usuario creado.');
     }
     setFormulario(null);
   };
 
-  const alternar = (u) => {
+  const alternar = async (u) => {
     try {
-      cambiarEstadoUsuario(u.id, !u.activo);
-      recargar(`Usuario ${u.activo ? 'desactivado' : 'activado'}.`);
+      await cambiarEstadoUsuario(u.id, !u.activo);
+      refrescar(`Usuario ${u.activo ? 'desactivado' : 'activado'}.`);
     } catch (err) {
       setAviso('');
       setError(err.message);

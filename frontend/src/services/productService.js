@@ -1,25 +1,20 @@
-import { PRODUCTOS_SEED, CATEGORIAS_SEED } from '../data/productos.seed.js';
-import { leer, guardar } from '../utils/storage.js';
+import { api } from './apiClient.js';
 import { validarProducto } from '../utils/validators.js';
+import { lanzarSiHayErrores } from '../utils/errores.js';
 
-const CLAVE = 'sv_productos';
 export const UMBRAL_STOCK_BAJO = 3;
 
 export function listarProductos() {
-  let productos = leer(CLAVE, null);
-  if (!productos) {
-    productos = PRODUCTOS_SEED.map((p) => ({ ...p }));
-    guardar(CLAVE, productos);
-  }
-  return productos;
+  return api('/api/productos');
 }
 
-export function listarCategorias() {
-  return CATEGORIAS_SEED.map((c) => c.nombre);
+export async function listarCategorias() {
+  const categorias = await api('/api/categorias');
+  return categorias.map((c) => c.nombre);
 }
 
 export function obtenerProducto(codigo) {
-  return listarProductos().find((p) => p.codigo === codigo) || null;
+  return api(`/api/productos/${encodeURIComponent(codigo)}`);
 }
 
 /** Estado de disponibilidad según el stock: agotado, ultimas o disponible. */
@@ -51,16 +46,9 @@ export function filtrarProductos(productos, { texto = '', categoria = '', marca 
   return res;
 }
 
-export function crearProducto(datos) {
-  const errores = validarProducto(datos, { esNuevo: true });
-  if (Object.keys(errores).length) throw Object.assign(new Error('Datos de producto inválidos.'), { errores });
-  const productos = listarProductos();
-  const codigo = datos.codigo.trim();
-  if (productos.some((p) => p.codigo === codigo)) {
-    throw Object.assign(new Error('Ya existe un producto con ese código.'), { errores: { codigo: 'Ya existe un producto con ese código.' } });
-  }
-  const nuevo = {
-    codigo,
+function cuerpoProducto(datos) {
+  return {
+    codigo: String(datos.codigo || '').trim(),
     categoria: datos.categoria,
     nombre: datos.nombre.trim(),
     marca: datos.marca.trim(),
@@ -69,63 +57,24 @@ export function crearProducto(datos) {
     precio: Number(datos.precio),
     descripcion: datos.descripcion.trim(),
   };
-  guardar(CLAVE, [...productos, nuevo]);
-  return nuevo;
+}
+
+export function crearProducto(datos) {
+  lanzarSiHayErrores(validarProducto(datos, { esNuevo: true }), 'Datos de producto inválidos.');
+  return api('/api/productos', { metodo: 'POST', cuerpo: cuerpoProducto(datos) });
 }
 
 export function actualizarProducto(codigo, datos) {
-  const errores = validarProducto({ ...datos, codigo }, { esNuevo: false });
-  if (Object.keys(errores).length) throw Object.assign(new Error('Datos de producto inválidos.'), { errores });
-  const productos = listarProductos();
-  if (!productos.some((p) => p.codigo === codigo)) throw new Error('El producto no existe.');
-  let actualizado = null;
-  const lista = productos.map((p) => {
-    if (p.codigo !== codigo) return p;
-    actualizado = {
-      ...p,
-      categoria: datos.categoria,
-      nombre: datos.nombre.trim(),
-      marca: datos.marca.trim(),
-      modelo: datos.modelo.trim(),
-      stock: Number(datos.stock),
-      precio: Number(datos.precio),
-      descripcion: datos.descripcion.trim(),
-    };
-    return actualizado;
-  });
-  guardar(CLAVE, lista);
-  return actualizado;
+  lanzarSiHayErrores(validarProducto({ ...datos, codigo }, { esNuevo: false }), 'Datos de producto inválidos.');
+  return api(`/api/productos/${encodeURIComponent(codigo)}`, { metodo: 'PUT', cuerpo: cuerpoProducto({ ...datos, codigo }) });
 }
 
 export function eliminarProducto(codigo) {
-  const productos = listarProductos();
-  if (!productos.some((p) => p.codigo === codigo)) throw new Error('El producto no existe.');
-  guardar(CLAVE, productos.filter((p) => p.codigo !== codigo));
+  return api(`/api/productos/${encodeURIComponent(codigo)}`, { metodo: 'DELETE' });
 }
 
 export function actualizarStock(codigo, stock) {
   const n = Number(stock);
   if (!Number.isInteger(n) || n < 0) throw new Error('El stock debe ser un entero mayor o igual a 0.');
-  const productos = listarProductos();
-  if (!productos.some((p) => p.codigo === codigo)) throw new Error('El producto no existe.');
-  guardar(CLAVE, productos.map((p) => (p.codigo === codigo ? { ...p, stock: n } : p)));
-}
-
-/** Descuenta stock de varios productos de forma atómica: si alguno no alcanza, no descuenta ninguno. */
-export function descontarStock(items) {
-  const productos = listarProductos();
-  for (const it of items) {
-    const p = productos.find((x) => x.codigo === it.codigo);
-    if (!p) throw new Error(`El producto ${it.nombre || it.codigo} ya no existe.`);
-    if (p.stock < it.cantidad) {
-      throw new Error(`Stock insuficiente para "${p.nombre}": quedan ${p.stock} unidad(es).`);
-    }
-  }
-  guardar(
-    CLAVE,
-    productos.map((p) => {
-      const it = items.find((x) => x.codigo === p.codigo);
-      return it ? { ...p, stock: p.stock - it.cantidad } : p;
-    })
-  );
+  return api(`/api/productos/${encodeURIComponent(codigo)}/stock`, { metodo: 'PATCH', cuerpo: { stock: n } });
 }

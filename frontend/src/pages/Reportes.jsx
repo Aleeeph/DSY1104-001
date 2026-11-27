@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
-import { listarPedidos, resumenVentas } from '../services/orderService.js';
+import { useState } from 'react';
+import { obtenerResumenVentas } from '../services/orderService.js';
 import { listarProductos, UMBRAL_STOCK_BAJO } from '../services/productService.js';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import { formatCLP, fechaISO } from '../utils/format.js';
 
 function hace(dias) {
@@ -12,11 +14,15 @@ function hace(dias) {
 export default function Reportes() {
   const [rango, setRango] = useState({ desde: hace(30), hasta: fechaISO() });
   const [error, setError] = useState('');
-  const pedidos = useMemo(() => listarPedidos(), []);
-  const productos = useMemo(() => listarProductos(), []);
+  const { datos: resumen, cargando, error: errorResumen, recargar } = useCarga(
+    () => obtenerResumenVentas(rango),
+    [rango.desde, rango.hasta]
+  );
+  const { datos: productos } = useCarga(listarProductos, []);
 
-  const resumen = useMemo(() => resumenVentas(pedidos, rango.desde, rango.hasta), [pedidos, rango]);
-  const criticos = productos.filter((p) => p.stock <= UMBRAL_STOCK_BAJO).sort((a, b) => a.stock - b.stock);
+  if (!resumen) return <EstadoCarga cargando={cargando} error={errorResumen} onReintentar={recargar} />;
+
+  const criticos = (productos ?? []).filter((p) => p.stock <= UMBRAL_STOCK_BAJO).sort((a, b) => a.stock - b.stock);
   const maxCategoria = Math.max(1, ...resumen.porCategoria.map((c) => c.monto));
 
   const cambiar = (e) => {
@@ -32,7 +38,7 @@ export default function Reportes() {
   return (
     <>
       <h1 className="h3 mb-1">Resumen de ventas</h1>
-      <p className="text-muted">Revisa las ventas por período sin cuadernos ni planillas.</p>
+      <p className="text-muted">Ventas por período, categoría y producto.</p>
 
       <form className="row g-2 mb-3" aria-label="Período del reporte" onSubmit={(e) => e.preventDefault()}>
         <div className="col-6 col-md-3">

@@ -1,14 +1,13 @@
 import { Link } from 'react-router-dom';
 import StockBadge from './StockBadge.jsx';
 import { formatCLP } from '../utils/format.js';
-import { iconoCategoria } from '../utils/categorias.js';
 
 export default function ProductCard({ producto, onAgregar, puedeComprar = false }) {
   const agotado = producto.stock <= 0;
   return (
     <div className="card h-100 sv-card" data-testid={`producto-${producto.codigo}`}>
       <div className="sv-card-img" aria-hidden="true">
-        {iconoCategoria(producto.categoria)}
+        {producto.categoria}
       </div>
       <div className="card-body d-flex flex-column">
         <div className="small text-muted">

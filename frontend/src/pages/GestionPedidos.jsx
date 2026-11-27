@@ -1,24 +1,30 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listarPedidos, actualizarEstado, ESTADOS } from '../services/orderService.js';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import { EstadoBadge } from '../components/EstadoPedido.jsx';
 import { formatCLP, formatFecha } from '../utils/format.js';
 
 function FilaPedido({ pedido, onActualizado }) {
   const [tracking, setTracking] = useState('');
   const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
   const siguiente = ESTADOS[ESTADOS.indexOf(pedido.estado) + 1];
   const pideTracking = siguiente === 'Despachado' && pedido.tipoEntrega === 'despacho';
 
-  const avanzar = (e) => {
+  const avanzar = async (e) => {
     e.preventDefault();
     setError('');
+    setEnviando(true);
     try {
-      actualizarEstado(pedido.id, siguiente, { tracking });
+      await actualizarEstado(pedido.id, siguiente, { tracking });
       setTracking('');
       onActualizado();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -42,7 +48,7 @@ function FilaPedido({ pedido, onActualizado }) {
                 onChange={(e) => setTracking(e.target.value)}
               />
             )}
-            <button type="submit" className="btn btn-dark btn-sm">
+            <button type="submit" className="btn btn-dark btn-sm" disabled={enviando}>
               Marcar como {siguiente.toLowerCase()}
             </button>
             {error && <div className="text-danger small" role="alert">{error}</div>}
@@ -56,9 +62,11 @@ function FilaPedido({ pedido, onActualizado }) {
 }
 
 export default function GestionPedidos() {
-  const [pedidos, setPedidos] = useState(() => listarPedidos());
+  const { datos: pedidos, cargando, error, recargar } = useCarga(listarPedidos, []);
   const [filtro, setFiltro] = useState('');
-  const recargar = () => setPedidos(listarPedidos());
+
+  if (!pedidos) return <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} />;
+
   const visibles = pedidos
     .filter((p) => !filtro || p.estado === filtro)
     .sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -68,7 +76,7 @@ export default function GestionPedidos() {
       <div className="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
         <div>
           <h1 className="h3 mb-1">Gestión de pedidos</h1>
-          <p className="text-muted mb-0">Actualiza el estado de los pedidos; el cliente lo verá en su seguimiento.</p>
+          <p className="text-muted mb-0">Actualiza el estado de los pedidos; el cliente lo ve en su seguimiento.</p>
         </div>
         <div>
           <label htmlFor="filtro-estado" className="form-label small mb-1">Filtrar por estado</label>

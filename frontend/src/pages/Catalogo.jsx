@@ -1,22 +1,30 @@
 import { useMemo, useState } from 'react';
 import { listarProductos, listarCategorias, filtrarProductos } from '../services/productService.js';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 
+const SIN_DATOS = [];
 const FILTROS_INICIALES = { texto: '', categoria: '', marca: '', soloDisponibles: false, precioMax: '', orden: '' };
 
 export default function Catalogo() {
   const { usuario } = useAuth();
   const { agregar } = useCart();
-  const [productos] = useState(() => listarProductos());
+  const { datos, cargando, error, recargar } = useCarga(async () => {
+    const [productos, categorias] = await Promise.all([listarProductos(), listarCategorias()]);
+    return { productos, categorias };
+  }, []);
+  const productos = datos?.productos ?? SIN_DATOS;
+  const categorias = datos?.categorias ?? SIN_DATOS;
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
   const [aviso, setAviso] = useState('');
 
-  const categorias = listarCategorias();
   const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca))].sort((a, b) => a.localeCompare(b, 'es')), [productos]);
   const visibles = useMemo(() => filtrarProductos(productos, filtros), [productos, filtros]);
   const puedeComprar = usuario?.rol === 'Cliente';
+  if (!datos) return <EstadoCarga cargando={cargando} error={error} onReintentar={recargar} />;
 
   const cambiar = (e) => {
     const { name, type, checked, value } = e.target;

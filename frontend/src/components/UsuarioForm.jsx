@@ -14,16 +14,16 @@ export default function UsuarioForm({ usuario, onGuardar, onCancelar }) {
 
   const cambiar = (e) => setDatos({ ...datos, [e.target.name]: e.target.value });
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     setErrorGeneral('');
     const errs = validarUsuario(datos, { esNuevo });
     setErrores(errs);
     if (Object.keys(errs).length) return;
     try {
-      onGuardar(datos);
+      await onGuardar(datos);
     } catch (err) {
-      if (err.errores) setErrores(err.errores);
+      if (err.errores && Object.keys(err.errores).length) setErrores(err.errores);
       else setErrorGeneral(err.message);
     }
   };

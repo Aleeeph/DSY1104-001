@@ -1,9 +1,9 @@
 {
   "name": "sonido-vivo-frontend",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Sonido Vivo - Tienda de Instrumentos y Equipos Musicales (DSY1104 EP2 - Front-End React)",
+  "description": "Sonido Vivo - Tienda de Instrumentos y Equipos Musicales (DSY1104 EP3 - Front-End React integrado con API REST)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

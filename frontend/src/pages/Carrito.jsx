@@ -10,7 +10,6 @@ export default function Carrito() {
   if (items.length === 0) {
     return (
       <div className="text-center py-5">
-        <div className="display-1" aria-hidden="true">🛒</div>
         <h1 className="h4">Tu carrito está vacío</h1>
         <p className="text-muted">Agrega instrumentos o accesorios desde el catálogo.</p>
         <Link to="/catalogo" className="btn btn-dark">Ir al catálogo</Link>

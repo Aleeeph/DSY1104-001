@@ -27,6 +27,7 @@ export default function Checkout() {
   });
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   if (items.length === 0) return <Navigate to="/carrito" replace />;
 
@@ -41,19 +42,21 @@ export default function Checkout() {
     setDatos(nuevo);
   };
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     setErrorGeneral('');
     const errs = validarCheckout(datos);
     setErrores(errs);
     if (Object.keys(errs).length) return;
+    setEnviando(true);
     try {
-      const pedido = crearPedido({ usuario, items, datos });
+      const pedido = await crearPedido({ items, datos });
       navigate(`/pedido/${pedido.id}`, { replace: true, state: { nuevo: true } });
       vaciar();
     } catch (err) {
-      if (err.errores) setErrores(err.errores);
+      if (err.errores && Object.keys(err.errores).length) setErrores(err.errores);
       else setErrorGeneral(err.message);
+      setEnviando(false);
     }
   };
 
@@ -126,7 +129,7 @@ export default function Checkout() {
               {datos.metodoPago === 'transferencia' && (
                 <>
                   <div className="alert alert-light border small">
-                    Transfiere a la cuenta de Sonido Vivo (datos bancarios simulados): <strong>Banco Demo · Cuenta corriente 000-123456-7 · pagos@sonidovivo.cl</strong>. Luego ingresa el N° de operación del comprobante.
+                    Transfiere a la cuenta de Sonido Vivo: <strong>Banco Demo · Cuenta corriente 000-123456-7 · pagos@sonidovivo.cl</strong>. Luego ingresa el N° de operación del comprobante.
                   </div>
                   <FormField label="N° de operación del comprobante" name="nroOperacion" value={datos.nroOperacion} onChange={cambiar} error={errores.nroOperacion} placeholder="Ej: 84512367" />
                 </>
@@ -150,7 +153,7 @@ export default function Checkout() {
                 <div className="d-flex justify-content-between"><span>Subtotal</span><span>{formatCLP(subtotal)}</span></div>
                 <div className="d-flex justify-content-between"><span>Envío</span><span data-testid="envio">{envio === 0 ? 'Gratis' : formatCLP(envio)}</span></div>
                 <div className="d-flex justify-content-between fs-5 fw-bold mt-2"><span>Total</span><span data-testid="total">{formatCLP(total)}</span></div>
-                <button type="submit" className="btn btn-dark w-100 mt-3">Confirmar pedido</button>
+                <button type="submit" className="btn btn-dark w-100 mt-3" disabled={enviando}>Confirmar pedido</button>
               </div>
             </div>
           </div>

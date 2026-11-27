@@ -3,6 +3,8 @@ import {
   listarProductos, listarCategorias, filtrarProductos, actualizarStock, crearProducto,
   actualizarProducto, eliminarProducto, UMBRAL_STOCK_BAJO,
 } from '../services/productService.js';
+import { useCarga } from '../hooks/useCarga.js';
+import EstadoCarga from '../components/EstadoCarga.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import StockBadge from '../components/StockBadge.jsx';
 import ProductoForm from '../components/ProductoForm.jsx';
@@ -13,13 +15,13 @@ function FilaStock({ producto, onCambio, esAdmin, onEditar, onEliminar }) {
   const [valor, setValor] = useState(String(producto.stock));
   const [error, setError] = useState('');
 
-  const guardar = (e) => {
+  const guardar = async (e) => {
     e.preventDefault();
     const msg = validarStock(valor);
     setError(msg);
     if (msg) return;
     try {
-      actualizarStock(producto.codigo, Number(valor));
+      await actualizarStock(producto.codigo, Number(valor));
       onCambio(`Stock de ${producto.codigo} actualizado a ${Number(valor)}.`);
     } catch (err) {
       setError(err.message);
@@ -59,41 +61,57 @@ function FilaStock({ producto, onCambio, esAdmin, onEditar, onEliminar }) {
   );
 }
 
+const SIN_DATOS = [];
+
 export default function Inventario() {
   const { usuario } = useAuth();
   const esAdmin = usuario.rol === 'Administrador';
-  const [productos, setProductos] = useState(() => listarProductos());
+  const { datos, cargando, error: errorCarga, recargar } = useCarga(async () => {
+    const [productos, categorias] = await Promise.all([listarProductos(), listarCategorias()]);
+    return { productos, categorias };
+  }, []);
   const [texto, setTexto] = useState('');
   const [categoria, setCategoria] = useState('');
   const [soloBajo, setSoloBajo] = useState(false);
   const [aviso, setAviso] = useState('');
+  const [error, setError] = useState('');
   const [formulario, setFormulario] = useState(null); // null | { producto?: {...} }
 
-  const recargar = (mensaje = '') => {
-    setProductos(listarProductos());
-    setAviso(mensaje);
-  };
+  const productos = datos?.productos ?? SIN_DATOS;
+  const categorias = datos?.categorias ?? SIN_DATOS;
 
   const visibles = useMemo(() => {
     const base = filtrarProductos(productos, { texto, categoria });
     return soloBajo ? base.filter((p) => p.stock <= UMBRAL_STOCK_BAJO) : base;
   }, [productos, texto, categoria, soloBajo]);
 
-  const guardarProducto = (datos) => {
+  if (!datos) return <EstadoCarga cargando={cargando} error={errorCarga} onReintentar={recargar} />;
+
+  const refrescar = (mensaje = '') => {
+    setError('');
+    setAviso(mensaje);
+    recargar();
+  };
+
+  const guardarProducto = async (datosForm) => {
     if (formulario.producto) {
-      actualizarProducto(formulario.producto.codigo, datos);
-      recargar(`Producto ${formulario.producto.codigo} actualizado.`);
+      await actualizarProducto(formulario.producto.codigo, datosForm);
+      refrescar(`Producto ${formulario.producto.codigo} actualizado.`);
     } else {
-      const nuevo = crearProducto(datos);
-      recargar(`Producto ${nuevo.codigo} creado.`);
+      const nuevo = await crearProducto(datosForm);
+      refrescar(`Producto ${nuevo.codigo} creado.`);
     }
     setFormulario(null);
   };
 
-  const eliminar = (producto) => {
-    if (window.confirm(`¿Eliminar "${producto.nombre}" del catálogo? Esta acción no se puede deshacer.`)) {
-      eliminarProducto(producto.codigo);
-      recargar(`Producto ${producto.codigo} eliminado.`);
+  const eliminar = async (producto) => {
+    if (!window.confirm(`¿Eliminar "${producto.nombre}" del catálogo? Esta acción no se puede deshacer.`)) return;
+    try {
+      await eliminarProducto(producto.codigo);
+      refrescar(`Producto ${producto.codigo} eliminado.`);
+    } catch (err) {
+      setAviso('');
+      setError(err.message);
     }
   };
 
@@ -112,10 +130,11 @@ export default function Inventario() {
       </div>
 
       {formulario && (
-        <ProductoForm producto={formulario.producto} onGuardar={guardarProducto} onCancelar={() => setFormulario(null)} />
+        <ProductoForm producto={formulario.producto} categorias={categorias} onGuardar={guardarProducto} onCancelar={() => setFormulario(null)} />
       )}
 
       {aviso && <div className="alert alert-success" role="status">{aviso}</div>}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
       <div className="row g-2 mb-3">
         <div className="col-12 col-md-5">
@@ -126,7 +145,7 @@ export default function Inventario() {
           <label htmlFor="inv-cat" className="form-label small mb-1">Categoría</label>
           <select id="inv-cat" className="form-select" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
             <option value="">Todas</option>
-            {listarCategorias().map((c) => <option key={c} value={c}>{c}</option>)}
+            {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div className="col-12 col-md-3 d-flex align-items-end">
@@ -148,7 +167,7 @@ export default function Inventario() {
                 key={`${p.codigo}-${p.stock}`}
                 producto={p}
                 esAdmin={esAdmin}
-                onCambio={recargar}
+                onCambio={refrescar}
                 onEditar={(prod) => setFormulario({ producto: prod })}
                 onEliminar={eliminar}
               />
